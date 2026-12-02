@@ -5,6 +5,23 @@ Para realizar este trabajo se emplea el siguiente dataset: [Pakistan's Largest E
 
 **Para instalar y ejecutar el proyecto:** ver la [guía de ejecución](docs/guia_ejecucion.md).
 
+## Índice
+
+1. [ETL: hallazgos principales](#etl-hallazgos-principales)
+2. [EDA](#eda)
+   - [La idea central](#la-idea-central)
+   - [Los datos en números](#3-los-datos-en-números)
+   - [Exclusión de distribuidores](#exclusión-de-distribuidores)
+   - [Los tres perfiles de cliente](#los-tres-perfiles-de-cliente)
+   - [Línea de base](#línea-de-base)
+   - [Otros hallazgos del negocio](#otros-hallazgos-del-negocio)
+   - [Desafíos para el recomendador](#desafíos-para-el-recomendador)
+   - [Ingeniería de variables](#ingenieria-de-variables)
+   - [Archivos generados](#archivos-generados)
+   - [Riesgos y puntos a tener en cuenta](#riesgos-y-puntos-a-tener-en-cuenta)
+3. [Modelado](docs/modelado.md): cómo funciona el recomendador, métricas y resultados
+4. [Glosario rápido](#glosario-rápido)
+
 ## ETL: hallazgos principales
 
 | | |
