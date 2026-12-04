@@ -23,6 +23,7 @@ data/**
 !data/*/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+!data/processed/transacciones_sin_distribuidores.parquet
 *.pkl
 
 # Claude
