@@ -28,3 +28,8 @@ data/**
 
 # Claude
 CLAUDE.md
+
+# MLflow y modelos entrenados (se regeneran con python -m src.entrenar)
+mlflow.db
+mlruns/
+models/
