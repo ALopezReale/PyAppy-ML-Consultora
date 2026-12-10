@@ -33,3 +33,4 @@ CLAUDE.md
 mlflow.db
 mlruns/
 models/
+reports/
