@@ -1,6 +1,6 @@
 # Modelado: sistema de recomendación
 
-Cómo funciona el recomendador, cómo ejecutarlo y qué resultados dio. El código está en [`notebooks/03_modelado.ipynb`](../notebooks/03_modelado.ipynb).
+Cómo funciona el recomendador, cómo ejecutarlo y qué resultados dio. El análisis está en [`notebooks/03_modelado.ipynb`](../notebooks/03_modelado.ipynb), y el modelo, como código reutilizable, en [`src/recomendador.py`](../src/recomendador.py) (ver [El módulo `src/recomendador.py`](#el-módulo-srcrecomendadorpy)).
 
 **Objetivo:** que más clientes de **perfil intermedio** (2 a 4 pedidos) pasen a **alto perfil** (5 o más) comprando con más frecuencia. El recomendador les sugiere 10 productos que probablemente compren, para generar más pedidos.
 
@@ -20,6 +20,39 @@ También se puede ejecutar desde la terminal, con el entorno activado:
 ```bash
 jupyter nbconvert --to notebook --execute --inplace notebooks/03_modelado.ipynb
 ```
+
+## El módulo `src/recomendador.py`
+
+Es el modelo del notebook pasado a un módulo, para entrenarlo desde un script (`src/entrenar.py`) y usarlo en la app sin depender del notebook. Da los mismos resultados (Hit@10 del modelo final: 7,54 %).
+
+La clase principal es `Recomendador`, con la interfaz de scikit-learn (`fit` y parámetros en el constructor):
+
+| Parámetro | Valor por defecto | Qué controla |
+|---|---|---|
+| `k` | 10 | Largo de la lista de recomendaciones. |
+| `alfa` | 0,5 | Peso del colaborativo frente al contenido en el híbrido. |
+| `beta` | 0,5 | Peso del híbrido frente a la popularidad por categoría en el modelo final. |
+| `min_compradores_cf` | 5 | El colaborativo solo opina sobre productos con al menos estos compradores. |
+| `dias_activo` | 90 | Un producto es recomendable si tuvo ventas en estos días previos al corte. |
+
+Para pedir recomendaciones a partir del modelo ya entrenado (lo guarda `src/entrenar.py` en `models/recomendador.pkl`), desde la raíz del repo:
+
+```python
+import pickle
+
+with open("models/recomendador.pkl", "rb") as archivo:
+    recomendador = pickle.load(archivo)
+
+recomendador.historial(cliente)                       # lo que el cliente compró antes del corte
+recomendador.recomendar(cliente)                      # top 10 del modelo final, con su puntaje
+recomendador.recomendar(cliente, modelo="Colaborativo", k=5)
+```
+
+`cliente` es el id del cliente (columna `customer_id`). Los nombres de los modelos están en la lista `MODELOS` del módulo (`from src.recomendador import MODELOS`). Si un cliente tiene pocos candidatos posibles, la lista puede salir más corta que `k`: nunca se rellena con productos inactivos o ya comprados.
+
+El módulo también tiene las funciones del resto del proceso: `cargar_datos`, `fecha_corte`, `particionar` (separación por fecha sin fuga de información), `evaluar` (métricas por modelo), `ic_hit` (intervalo de confianza por bootstrap) y `hit_por_recencia`.
+
+Los tests están en `tests/test_recomendador.py`: casos borde con datos de juguete (que no se use información posterior al corte, empates, listas cortas, parámetros inválidos, ids como texto) y un test de regresión con el dataset real que exige el Hit@10 de 7,54 %. Cómo correrlos: ver la [guía de ejecución](guia_ejecucion.md#tests).
 
 ## Cómo funciona
 
