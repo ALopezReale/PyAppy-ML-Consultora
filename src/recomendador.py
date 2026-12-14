@@ -228,6 +228,13 @@ class Recomendador(BaseEstimator):
         self.min_compradores_cf = min_compradores_cf
         self.dias_activo = dias_activo
 
+    def __getstate__(self):
+        """Al guardar el modelo (pickle) no se incluye el agrupador de variantes en caché:
+        es una función interna que no se puede guardar y se vuelve a armar al usarlo."""
+        estado = super().__getstate__()
+        estado.pop("_producto_base", None)
+        return estado
+
     def _validar_parametros(self):
         """Falla temprano si un parámetro no tiene sentido (por ejemplo, un error de tipeo en el grid)."""
         for nombre in ("alfa", "beta"):
@@ -404,7 +411,41 @@ class Recomendador(BaseEstimator):
 
     def recomendar(self, cliente, modelo: str = MODELO_FINAL, k=None) -> pd.DataFrame:
         """Tabla con los productos recomendados al cliente, en orden, con su puntaje."""
-        idx_comprados = self.idx_comprados_de(cliente)
+        return self._tabla_recomendaciones(self.idx_comprados_de(cliente), modelo, k)
+
+    # ---------- clientes nuevos (no estaban en el entrenamiento) ----------
+
+    def idx_de_productos(self, productos) -> tuple[np.ndarray, list[str]]:
+        """Posiciones en el catálogo de una lista de SKUs comprados por un cliente nuevo.
+
+        Acepta SKUs con talle o sufijo (MATSAM...-XL se lleva a su producto base).
+        Devuelve también los SKUs que el modelo no conoce (nunca los compró un cliente
+        de entrenamiento): no aportan información para recomendar.
+        """
+        if getattr(self, "_producto_base", None) is None:   # se arma una vez y se reutiliza
+            self._producto_base = agrupador_variantes(set(self.posicion_producto_.index))
+        producto_base = self._producto_base
+        idx, desconocidos = [], []
+        for sku in productos:
+            base = producto_base(str(sku).strip())
+            if base in self.posicion_producto_.index:
+                idx.append(self.posicion_producto_[base])
+            else:
+                desconocidos.append(str(sku).strip())
+        return np.unique(np.asarray(idx, dtype=int)), desconocidos
+
+    def recomendar_productos(self, productos, modelo: str = MODELO_FINAL, k=None) -> pd.DataFrame:
+        """Recomendaciones para un cliente NUEVO a partir de lo que compró (lista de SKUs).
+
+        No hace falta reentrenar: los modelos puntúan cada producto según su parecido
+        con lo comprado, así que alcanza con saber qué compró el cliente.
+        """
+        idx_comprados, desconocidos = self.idx_de_productos(productos)
+        if len(idx_comprados) == 0:
+            raise KeyError(f"Ninguno de los productos está en el catálogo del modelo: {desconocidos}")
+        return self._tabla_recomendaciones(idx_comprados, modelo, k)
+
+    def _tabla_recomendaciones(self, idx_comprados, modelo: str, k) -> pd.DataFrame:
         puntajes = self.puntajes(idx_comprados, modelo)
         idx_recomendados = self.top_k(puntajes, idx_comprados, k)
         return (self.catalogo_.loc[idx_recomendados, ["producto", "marca", "categoria", "precio"]]
@@ -490,6 +531,72 @@ def evaluar(recomendador: Recomendador, train: pd.DataFrame, test: pd.DataFrame,
                   .apply(lambda hits: ic_hit(hits.to_numpy(float))))
     resultados.insert(1, f"Hit@{k} IC inf", [inferior * 100 for inferior, _ in intervalos])
     resultados.insert(2, f"Hit@{k} IC sup", [superior * 100 for _, superior in intervalos])
+    return resultados, por_cliente
+
+
+def clientes_nuevos(recomendador: Recomendador, transacciones: pd.DataFrame) -> pd.DataFrame:
+    """Clientes cuya PRIMERA compra válida es posterior al corte: el modelo nunca los vio.
+
+    Una fila por cliente con 2 o más pedidos:
+        skus_primer_pedido   lo que compró en su primer pedido (lo que se le da al modelo)
+        productos_despues    productos de sus pedidos siguientes que no estaban en el primero
+                             (contra eso se verifica la recomendación)
+        fecha_primer_pedido
+    Solo quedan los que tienen al menos un producto conocido por el modelo en el primer
+    pedido y al menos un producto nuevo después.
+    """
+    recomendador.idx_de_productos([])                  # arma el agrupador de variantes una sola vez
+    producto_base = recomendador._producto_base
+    validas = filtrar_validas(transacciones)
+    primera_compra = validas.groupby("customer_id")["created_at"].min()
+    nuevos = primera_compra[primera_compra >= recomendador.corte_].index
+    compras = (validas[validas["customer_id"].isin(nuevos)]
+               .sort_values(["created_at", "increment_id"], kind="stable"))
+    compras = compras.assign(producto=compras["sku"].map(producto_base))
+    primer_pedido = compras.groupby("customer_id")["increment_id"].transform("first")
+    en_primer_pedido = compras["increment_id"] == primer_pedido
+
+    tabla = pd.DataFrame({
+        "skus_primer_pedido": compras[en_primer_pedido].groupby("customer_id")["sku"].agg(list),
+        "productos_primer_pedido": compras[en_primer_pedido].groupby("customer_id")["producto"].agg(set),
+        "fecha_primer_pedido": compras[en_primer_pedido].groupby("customer_id")["created_at"].min(),
+        "productos_despues": compras[~en_primer_pedido].groupby("customer_id")["producto"].agg(set),
+    }).dropna(subset=["productos_despues"])
+    tabla["productos_despues"] = [despues - antes for despues, antes in
+                                  zip(tabla["productos_despues"], tabla["productos_primer_pedido"])]
+    conocidos = np.array([len(recomendador.idx_de_productos(skus)[0]) > 0 for skus in tabla["skus_primer_pedido"]])
+    tabla = tabla[conocidos & (tabla["productos_despues"].map(len) > 0)]
+    return tabla.drop(columns="productos_primer_pedido")
+
+
+def evaluar_clientes_nuevos(recomendador: Recomendador, transacciones: pd.DataFrame,
+                            modelos: list[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Prueba con datos que el modelo nunca vio (ver `clientes_nuevos`).
+
+    A cada cliente nuevo se le dan solo los productos de su primer pedido (como si
+    recién se registrara) y se mira si la lista acierta algo de lo que compró después.
+
+    Devuelve:
+        resultados   una fila por modelo: Hit@K (%) con IC 95 % y clientes evaluados
+        por_cliente  una fila por cliente y modelo
+    """
+    modelos = modelos or MODELOS
+    k = recomendador.k
+    filas = []
+    for cliente, fila in clientes_nuevos(recomendador, transacciones).iterrows():
+        idx_comprados, _ = recomendador.idx_de_productos(fila["skus_primer_pedido"])
+        for modelo in modelos:
+            idx_recomendados = recomendador.top_k(recomendador.puntajes(idx_comprados, modelo), idx_comprados)
+            recomendados = set(recomendador.catalogo_["producto"].iloc[idx_recomendados])
+            filas.append({"cliente": cliente, "modelo": modelo,
+                          f"Hit@{k}": bool(recomendados & fila["productos_despues"])})
+    por_cliente = pd.DataFrame(filas)
+    agrupado = por_cliente.groupby("modelo", sort=False)[f"Hit@{k}"]
+    resultados = agrupado.mean().to_frame() * 100
+    intervalos = agrupado.apply(lambda hits: ic_hit(hits.to_numpy(float)))
+    resultados[f"Hit@{k} IC inf"] = [inferior * 100 for inferior, _ in intervalos]
+    resultados[f"Hit@{k} IC sup"] = [superior * 100 for _, superior in intervalos]
+    resultados["clientes"] = agrupado.size()
     return resultados, por_cliente
 
 

@@ -10,6 +10,8 @@ Ejecutar desde la raíz del repo:
    del modelo final de notebooks/03_modelado.ipynb. Se saltea si falta el parquet.
 """
 
+import pickle
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -267,6 +269,60 @@ def test_ic_hit():
     assert r.ic_hit(np.ones(50)) == (1.0, 1.0)
     inferior, superior = r.ic_hit(np.r_[np.ones(10), np.zeros(90)])
     assert inferior < 0.10 < superior
+
+
+# ---------- clientes nuevos (no estaban en el entrenamiento) ----------
+
+def test_recomendar_productos_igual_que_cliente_con_mismas_compras(entrenado):
+    # Un cliente nuevo que compró lo mismo que el cliente 1 recibe la misma lista
+    _, recomendador = entrenado
+    compras_cliente_1 = list(recomendador.historial(1)["producto"])
+    for modelo in r.MODELOS:
+        pd.testing.assert_frame_equal(recomendador.recomendar_productos(compras_cliente_1, modelo=modelo),
+                                      recomendador.recomendar(1, modelo=modelo))
+
+
+def test_recomendar_productos_unifica_talles_y_avisa_desconocidos(entrenado):
+    _, recomendador = entrenado
+    idx, desconocidos = recomendador.idx_de_productos(["P8-M", "P8-XL", "NO-EXISTE"])
+    assert list(recomendador.catalogo_["producto"].iloc[idx]) == ["P8"]    # dos talles, un producto
+    assert desconocidos == ["NO-EXISTE"]
+    lista = recomendador.recomendar_productos(["P8-M", "NO-EXISTE"])
+    assert "P8" not in set(lista["producto"])                              # no recomienda lo ya comprado
+
+
+def test_recomendar_productos_sin_ninguno_conocido(entrenado):
+    _, recomendador = entrenado
+    with pytest.raises(KeyError, match="catálogo"):
+        recomendador.recomendar_productos(["NO-EXISTE"])
+
+
+def test_modelo_se_guarda_despues_de_usar_clientes_nuevos(entrenado):
+    # El agrupador de variantes queda en caché, pero no debe impedir guardar el modelo
+    _, recomendador = entrenado
+    recomendador.idx_de_productos(["P1"])
+    copia = pickle.loads(pickle.dumps(recomendador))
+    pd.testing.assert_frame_equal(copia.recomendar_productos(["P1"]), recomendador.recomendar_productos(["P1"]))
+
+
+def test_clientes_nuevos_y_su_evaluacion(transacciones):
+    # Cliente 8: primera compra DESPUÉS del corte (P1) y una segunda compra (P2)
+    extra = pd.DataFrame([compra(8, 801, "P1", "2018-02-01"), compra(8, 802, "P2", "2018-03-01")])
+    datos = pd.concat([transacciones, extra], ignore_index=True)
+    particion = r.particionar(datos, CORTE)
+    recomendador = r.Recomendador(k=3).fit(
+        particion.train, r.filtrar_validas(datos), CORTE, particion.producto_base)
+
+    nuevos = r.clientes_nuevos(recomendador, datos)
+    assert list(nuevos.index) == [8]          # el 5 ya había comprado antes del corte: no es nuevo
+    assert nuevos.loc[8, "skus_primer_pedido"] == ["P1"]
+    assert nuevos.loc[8, "productos_despues"] == {"P2"}
+
+    resultados, por_cliente = r.evaluar_clientes_nuevos(recomendador, datos)
+    assert set(por_cliente["modelo"]) == set(r.MODELOS)
+    assert (resultados["clientes"] == 1).all()
+    acierta = "P2" in set(recomendador.recomendar_productos(["P1"])["producto"])
+    assert resultados.loc[r.MODELO_FINAL, "Hit@3"] == (100.0 if acierta else 0.0)
 
 
 # ---------- regresión con los datos reales ----------
