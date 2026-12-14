@@ -19,7 +19,10 @@ Qué hace, en orden:
        modelos con lo que pasó después. Ese es el resultado que se informa.
     4. Compara el modelo final contra cada uno de los otros, cliente por cliente
        (diferencia de Hit@10 con intervalo de confianza del 95 %).
-    5. Guarda todo en MLflow (parámetros, métricas, tablas y el modelo entrenado)
+    5. CLIENTES NUEVOS: prueba el modelo con clientes que compraron por primera vez
+       después del corte (el modelo nunca los vio). Se le da solo su primer pedido y se
+       mira si acierta lo que compraron después. Muestra que sirve con datos nuevos.
+    6. Guarda todo en MLflow (parámetros, métricas, tablas y el modelo entrenado)
        y también en la carpeta reports/ para que lo use la app de Streamlit.
 
 Mismos datos + mismo código = mismos números en cualquier computadora.
@@ -162,13 +165,13 @@ def main():
                            "cuantil_test": CUANTIL_TEST, "corte_test": f"{corte_test:%Y-%m-%d}",
                            "filas_datos": len(transacciones)})
 
-        print("1/3 Validación: búsqueda de α y β")
+        print("1/4 Validación: búsqueda de α y β")
         alfa, beta, grilla = buscar_pesos(transacciones, corte_test)
         print(f"    Elegidos: α = {alfa}, β = {beta}")
         mlflow.log_params({"alfa_elegido": alfa, "beta_elegido": beta})
         grilla.to_csv(CARPETA_REPORTES / "grilla_validacion.csv", index=False)
 
-        print("2/3 Test: los 6 modelos con el corte final")
+        print("2/4 Test: los 6 modelos con el corte final")
         particion, recomendador, resultados, por_cliente, por_recencia, linea_base = \
             evaluar_en_test(transacciones, corte_test, alfa, beta)
         for modelo, fila in resultados.iterrows():
@@ -182,7 +185,7 @@ def main():
         mlflow.log_metrics({f"linea_base_{clave}": float(valor) for clave, valor in linea_base.items()})
         mlflow.log_param("clientes_test", particion.test["customer_id"].nunique())
 
-        print("3/3 Comparación pareada contra el modelo final")
+        print("3/4 Comparación pareada contra el modelo final")
         filas = []
         hits_final = hits_por_cliente(por_cliente, r.MODELO_FINAL)
         for modelo in r.MODELOS:
@@ -193,10 +196,21 @@ def main():
                           "ic_inf": inferior, "ic_sup": superior, "significativa": inferior > 0})
         pareada = pd.DataFrame(filas)
 
+        print("4/4 Clientes nuevos (primera compra después del corte)")
+        nuevos, _ = r.evaluar_clientes_nuevos(recomendador, transacciones)
+        for modelo, fila in nuevos.iterrows():
+            with mlflow.start_run(run_name=f"clientes nuevos {modelo}", nested=True):
+                mlflow.set_tag("etapa", "clientes_nuevos")
+                mlflow.set_tag("modelo", modelo)
+                mlflow.log_metrics(metricas_de(fila))
+        mlflow.log_metrics({f"nuevos_{nombre_metrica(columna)}": float(valor)
+                            for columna, valor in nuevos.loc[r.MODELO_FINAL].items()})
+
         # Tablas para la app de Streamlit y el informe
         resultados.round(3).to_csv(CARPETA_REPORTES / "metricas_modelos.csv")
         por_recencia.round(2).to_csv(CARPETA_REPORTES / "hit_por_recencia.csv")
         pareada.round(2).to_csv(CARPETA_REPORTES / "comparacion_pareada.csv", index=False)
+        nuevos.round(3).to_csv(CARPETA_REPORTES / "clientes_nuevos.csv")
         (CARPETA_REPORTES / "linea_base.json").write_text(json.dumps(linea_base, indent=2))
         mlflow.log_artifacts(str(CARPETA_REPORTES), artifact_path="reports")
 
@@ -211,6 +225,8 @@ def main():
     print(resultados.round(2).to_string())
     print("\nModelo final contra los demás (diferencia de Hit@10 en puntos, IC 95 %):")
     print(pareada.round(2).to_string(index=False))
+    print("\nClientes nuevos, Hit@10 (%):")
+    print(nuevos.round(2).to_string())
     print(f"\nListo. Para ver las corridas: mlflow ui --backend-store-uri {URI_MLFLOW}")
 
 
