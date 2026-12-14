@@ -20,7 +20,8 @@ Para realizar este trabajo se emplea el siguiente dataset: [Pakistan's Largest E
    - [Archivos generados](#archivos-generados)
    - [Riesgos y puntos a tener en cuenta](#riesgos-y-puntos-a-tener-en-cuenta)
 3. [Modelado](docs/modelado.md): cómo funciona el recomendador, métricas y resultados
-4. [Glosario rápido](#glosario-rápido)
+4. [App de Streamlit](docs/guia_ejecucion.md#app-de-streamlit): recomendaciones por cliente y resultados del modelo
+5. [Glosario rápido](#glosario-rápido)
 
 ## ETL: hallazgos principales
 
