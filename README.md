@@ -205,7 +205,11 @@ El notebook incluye validaciones automáticas: que los cruces no cambien la cant
 - **Los productos son códigos opacos:** sin nombre, marca o descripción es más difícil manejar productos nuevos. Conseguir esos atributos mejoraría mucho las recomendaciones.
 - **A futuro:** conviene estructurar la base en un Data Warehouse que separe bien las ventas de consumidores finales y las de distribuidores.
 
+Para más información del EDA, puede consultar [aquí](notebooks/Readme EDA.md).
+
 ---
+
+
 
 ## Glosario rápido
 
@@ -223,3 +227,5 @@ El notebook incluye validaciones automáticas: que los cruces no cambien la cant
 | **Lift** | Cuánto más (o menos) se compran dos categorías juntas respecto del azar; mayor a 1 = se asocian |
 | **Efecto cohorte** | Diferencias que vienen de cuándo se captó a los clientes, no de algo que hizo el negocio |
 | **PKR** | Rupia pakistaní, la moneda de los datos |
+
+
