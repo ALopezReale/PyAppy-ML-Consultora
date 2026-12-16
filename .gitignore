@@ -23,7 +23,17 @@ data/**
 !data/*/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+!data/processed/transacciones_sin_distribuidores.parquet
 *.pkl
+!models/recomendador.pkl
 
 # Claude
 CLAUDE.md
+
+# MLflow (se regenera con python -m src.entrenar)
+mlflow.db
+mlruns/
+
+# Lo que necesita la app de Streamlit online
+!reports/*.csv
+!app/ejemplos/*.csv
