@@ -1,6 +1,8 @@
 # PyAppy-ML-Consultora
 
-**Pappy ML Consultora** fue contratada por un cliente de Pakistán, que proporcionó un dataset de su e-commerce para desarrollar un sistema de recomendación. El proyecto se enfoca en clientes de perfil intermedio con potencial para convertirse en clientes de alto perfil y busca impulsar su recurrencia de compra.
+**PyAppy ML Consultora** fue contratada por un cliente de Pakistán, que proporcionó un dataset de su e-commerce para desarrollar un sistema de recomendación. El proyecto se enfoca en clientes de perfil intermedio con potencial para convertirse en clientes de alto perfil y busca impulsar su recurrencia de compra.
+
+**App en línea:** [abrir la app de Streamlit](https://pyappy-ml-consultora-5daxfaqvzk9hhc8kw3n4pz.streamlit.app/): recomendaciones por cliente, resultados del modelo y página para clientes nuevos.
 
 ## Estructura del proyecto
 
@@ -118,7 +120,7 @@ Para realizar este trabajo se emplea el siguiente dataset: [Pakistan's Largest E
 4. [Power Bi para Exponer Hallazgos del EDA](#power-bi-para-exponer-hallazgos-del-eda)
 5. [Modelado](docs/modelado.md): cómo funciona el recomendador, métricas y resultados
 6. [MLflow y clientes nuevos](docs/mlflow_y_streamlit.md): pipeline de entrenamiento, plan de validación (α y β) y prueba con clientes que el modelo nunca vio
-7. [App de Streamlit](docs/guia_ejecucion.md#app-de-streamlit): recomendaciones por cliente, resultados del modelo y página para clientes nuevos
+7. [App de Streamlit](https://pyappy-ml-consultora-5daxfaqvzk9hhc8kw3n4pz.streamlit.app/) ([cómo correrla localmente](docs/guia_ejecucion.md#app-de-streamlit)): recomendaciones por cliente, resultados del modelo y página para clientes nuevos
 8. [Glosario rápido](#glosario-rápido)
 
 ## ETL: hallazgos principales
