@@ -20,8 +20,9 @@ Para realizar este trabajo se emplea el siguiente dataset: [Pakistan's Largest E
    - [Archivos generados](#archivos-generados)
    - [Riesgos y puntos a tener en cuenta](#riesgos-y-puntos-a-tener-en-cuenta)
 3. [Modelado](docs/modelado.md): cómo funciona el recomendador, métricas y resultados
-4. [App de Streamlit](docs/guia_ejecucion.md#app-de-streamlit): recomendaciones por cliente y resultados del modelo
-5. [Glosario rápido](#glosario-rápido)
+4. [MLflow y clientes nuevos](docs/mlflow_y_streamlit.md): pipeline de entrenamiento, plan de validación (α y β) y prueba con clientes que el modelo nunca vio
+5. [App de Streamlit](docs/guia_ejecucion.md#app-de-streamlit): recomendaciones por cliente, resultados del modelo y página para clientes nuevos
+6. [Glosario rápido](#glosario-rápido)
 
 ## ETL: hallazgos principales
 
@@ -205,7 +206,7 @@ El notebook incluye validaciones automáticas: que los cruces no cambien la cant
 - **Los productos son códigos opacos:** sin nombre, marca o descripción es más difícil manejar productos nuevos. Conseguir esos atributos mejoraría mucho las recomendaciones.
 - **A futuro:** conviene estructurar la base en un Data Warehouse que separe bien las ventas de consumidores finales y las de distribuidores.
 
-Para más información del EDA, puede consultar [aquí](notebooks/Readme EDA.md).
+Para más información del EDA, puede consultar [aquí](notebooks/Readme%20EDA.md).
 
 ---
 
