@@ -1,5 +1,100 @@
 # PyAppy-ML-Consultora
-El objetivo de este trabajo es construir un **sistema de recomendación** que ayude a los clientes con potencial a **comprar más veces** y convertirse en clientes de alto valor.
+
+**Pappy ML Consultora** fue contratada por un cliente de Pakistán, que proporcionó un dataset de su e-commerce para desarrollar un sistema de recomendación. El proyecto se enfoca en clientes de perfil intermedio con potencial para convertirse en clientes de alto perfil y busca impulsar su recurrencia de compra.
+
+## Estructura del proyecto
+
+```text
+PyAppy-ML-Consultora/
+├── app/
+│   ├── ejemplos/
+│   │   ├── cliente_celular.xlsx
+│   │   ├── cliente_notebook_y_celular.xlsx
+│   │   └── cliente_ropa.xlsx
+│   ├── pages/
+│   │   └── cliente_nuevo.py
+│   └── streamlit_app.py
+├── data/
+│   ├── processed/
+│   │   ├── .gitkeep
+│   │   └── transacciones_sin_distribuidores.parquet
+│   └── raw/
+│       └── .gitkeep
+├── docs/
+│   ├── .gitkeep
+│   ├── bitacora_etl.md
+│   ├── decisiones_etl.md
+│   ├── diccionario_datos.md
+│   ├── guia_ejecucion.md
+│   ├── mlflow_y_streamlit.md
+│   └── modelado.md
+├── models/
+│   └── recomendador.pkl
+├── notebooks/
+│   ├── images/
+│   │   ├── pagina-01.png
+│   │   ├── pagina-02.png
+│   │   ├── pagina-03.png
+│   │   ├── pagina-04.png
+│   │   ├── pagina-05.png
+│   │   ├── pagina-06.png
+│   │   ├── pagina-07.png
+│   │   ├── pagina-08.png
+│   │   ├── pagina-09.png
+│   │   ├── pagina-10.png
+│   │   ├── pagina-11.png
+│   │   ├── pagina-12.png
+│   │   ├── pagina-13.png
+│   │   ├── pagina-14.png
+│   │   ├── pagina-15.png
+│   │   ├── pagina-16.png
+│   │   ├── pagina-17.png
+│   │   ├── pagina-18.png
+│   │   ├── pagina-19.png
+│   │   ├── pagina-20.png
+│   │   ├── pagina-21.png
+│   │   ├── pagina-22.png
+│   │   ├── pagina-23.png
+│   │   ├── pagina-24.png
+│   │   ├── pagina-25.png
+│   │   ├── pagina-26.png
+│   │   ├── pagina-27.png
+│   │   ├── pagina-28.png
+│   │   ├── pagina-29.png
+│   │   ├── pagina-30.png
+│   │   ├── pagina-31.png
+│   │   ├── pagina-32.png
+│   │   ├── pagina-33.png
+│   │   ├── pagina-34.png
+│   │   └── pagina-35.png
+│   ├── .gitkeep
+│   ├── 01_ETL.ipynb
+│   ├── 02_EDA.ipynb
+│   ├── 03_modelado.ipynb
+│   └── Readme EDA.md
+├── powerbi/
+│   └── proyectofinal.pbix
+├── reports/
+│   ├── clientes_nuevos
+│   ├── comparacion_pareada
+│   ├── grilla_validacion
+│   ├── hit_por_recencia
+│   ├── linea_base
+│   └── metricas_modelos
+├── src/
+│   ├── .gitkeep
+│   ├── __init__.py
+│   ├── entrenar.py
+│   ├── limpieza.py
+│   └── recomendador.py
+├── tests/
+│   ├── test_limpieza.py
+│   └── test_recomendador.py
+├── .gitignore
+├── pytest.ini
+├── README.md
+└── requirements.txt
+```
 
 Para realizar este trabajo se emplea el siguiente dataset: [Pakistan's Largest E-Commerce Dataset (Kaggle)](https://www.kaggle.com/datasets/zusmani/pakistans-largest-ecommerce-dataset).
 
@@ -7,8 +102,9 @@ Para realizar este trabajo se emplea el siguiente dataset: [Pakistan's Largest E
 
 ## Índice
 
-1. [ETL: hallazgos principales](#etl-hallazgos-principales)
-2. [EDA](#eda)
+1. [Estructura del proyecto](#estructura-del-proyecto)
+2. [ETL: hallazgos principales](#etl-hallazgos-principales)
+3. [EDA](#eda)
    - [La idea central](#la-idea-central)
    - [Los datos en números](#3-los-datos-en-números)
    - [Exclusión de distribuidores](#exclusión-de-distribuidores)
@@ -19,10 +115,10 @@ Para realizar este trabajo se emplea el siguiente dataset: [Pakistan's Largest E
    - [Ingeniería de variables](#ingenieria-de-variables)
    - [Archivos generados](#archivos-generados)
    - [Riesgos y puntos a tener en cuenta](#riesgos-y-puntos-a-tener-en-cuenta)
-3. [Modelado](docs/modelado.md): cómo funciona el recomendador, métricas y resultados
-4. [MLflow y clientes nuevos](docs/mlflow_y_streamlit.md): pipeline de entrenamiento, plan de validación (α y β) y prueba con clientes que el modelo nunca vio
-5. [App de Streamlit](docs/guia_ejecucion.md#app-de-streamlit): recomendaciones por cliente, resultados del modelo y página para clientes nuevos
-6. [Glosario rápido](#glosario-rápido)
+4. [Modelado](docs/modelado.md): cómo funciona el recomendador, métricas y resultados
+5. [MLflow y clientes nuevos](docs/mlflow_y_streamlit.md): pipeline de entrenamiento, plan de validación (α y β) y prueba con clientes que el modelo nunca vio
+6. [App de Streamlit](docs/guia_ejecucion.md#app-de-streamlit): recomendaciones por cliente, resultados del modelo y página para clientes nuevos
+7. [Glosario rápido](#glosario-rápido)
 
 ## ETL: hallazgos principales
 
